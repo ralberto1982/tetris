@@ -82,7 +82,30 @@
         <div class="overlay-box">
           <p id="overlay-title">GAME OVER</p>
           <p id="overlay-score"></p>
+          <div id="records-form" class="records-form hidden">
+            <input type="text" id="record-name-input" class="record-name-input" placeholder="Nombre" maxlength="12" />
+            <button id="record-save-btn">Guardar</button>
+          </div>
+          <div class="records-wrap">
+            <p class="records-title">Récords</p>
+            <div id="overlay-records-table" class="records-table"></div>
+            <p id="overlay-records-stats" class="records-stats"></p>
+          </div>
           <button id="restart-btn">Reiniciar</button>
+          <button id="overlay-reset-records-btn" class="reset-records-btn">Resetear récords</button>
+        </div>
+      </div>
+
+      <div id="start-screen" class="overlay">
+        <div class="overlay-box">
+          <p id="start-title" class="start-title">TETRIS</p>
+          <div class="records-wrap">
+            <p class="records-title">Récords</p>
+            <div id="start-records-table" class="records-table"></div>
+            <p id="start-records-stats" class="records-stats"></p>
+          </div>
+          <button id="play-btn">Jugar</button>
+          <button id="start-reset-records-btn" class="reset-records-btn">Resetear récords</button>
         </div>
       </div>
 

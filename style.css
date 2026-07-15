@@ -443,6 +443,114 @@ kbd {
   opacity: 0.4;
 }
 
+.start-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 22px;
+  letter-spacing: 3px;
+  color: var(--cyan);
+  text-shadow: 0 0 8px var(--cyan), 0 0 24px rgba(77, 252, 247, 0.5);
+}
+
+.records-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.records-form.hidden {
+  display: none;
+}
+
+.record-name-input {
+  background: var(--kbd-bg);
+  border: 1px solid var(--cyan);
+  border-radius: 4px;
+  padding: 6px 8px;
+  color: var(--body-text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  width: 120px;
+}
+
+#record-save-btn {
+  background: var(--kbd-bg);
+  border: 1px solid var(--amber);
+  border-radius: 4px;
+  padding: 6px 10px;
+  color: var(--amber);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.records-wrap {
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.records-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: var(--magenta);
+  text-align: center;
+}
+
+.records-table {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--body-text);
+}
+
+.records-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.7fr 0.7fr;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 3px;
+}
+
+.records-row.records-header {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+.records-row.records-highlight {
+  background: rgba(255, 207, 77, 0.18);
+  color: var(--amber);
+  box-shadow: 0 0 6px rgba(255, 207, 77, 0.4);
+}
+
+.records-empty {
+  text-align: center;
+  color: #a9a6c2;
+  font-size: 11px;
+}
+
+.records-stats {
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--amber);
+}
+
+.reset-records-btn {
+  margin-top: 4px;
+  background: var(--kbd-bg);
+  border: 1px solid var(--cabinet-border);
+  border-radius: 6px;
+  padding: 8px 14px;
+  color: var(--body-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+}
+
 /* ---- Settings panel ---- */
 .settings-panel {
   position: absolute;
