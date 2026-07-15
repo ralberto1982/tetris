@@ -8,21 +8,39 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem('tetris-theme');
+      var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 </head>
 <body>
   <div class="crt-overlay" aria-hidden="true"></div>
 
+  <div id="scale-wrap">
   <div class="cabinet">
+    <button id="theme-toggle" class="theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">🌙</button>
+    <button id="sound-toggle" class="theme-toggle sound-toggle" aria-label="Silenciar/activar sonido" title="Sonido">🔊</button>
+    <button id="settings-toggle" class="theme-toggle settings-toggle" aria-label="Ajustes" title="Ajustes">⚙️</button>
     <h1 class="title" data-text="TETRIS">TETRIS</h1>
 
     <div class="screen">
       <div class="game-container">
-        <canvas id="board" width="300" height="600"></canvas>
+        <div class="board-wrap">
+          <canvas id="board" width="300" height="600"></canvas>
+          <div id="combo-toast" class="combo-toast hidden"></div>
+        </div>
 
         <aside class="panel">
           <div class="panel-section">
             <span class="label">Score</span>
             <span class="value" id="score">0</span>
+          </div>
+          <div class="panel-section">
+            <span class="label">High</span>
+            <span class="value" id="highscore">0</span>
           </div>
           <div class="panel-section">
             <span class="label">Lines</span>
@@ -33,21 +51,30 @@
             <span class="value" id="level">1</span>
           </div>
 
-          <div class="panel-section">
-            <span class="label">Next</span>
-            <canvas id="next-canvas" width="120" height="120"></canvas>
+          <div class="panel-section hold-next-row">
+            <div>
+              <span class="label">Hold</span>
+              <canvas id="hold-canvas" width="90" height="90"></canvas>
+            </div>
+            <div>
+              <span class="label">Next</span>
+              <canvas id="next-canvas" width="90" height="90"></canvas>
+            </div>
           </div>
 
           <div class="panel-section controls">
             <span class="label">Controls</span>
-            <ul>
+            <ul id="controls-list">
               <li><kbd>&larr;</kbd><kbd>&rarr;</kbd> mover</li>
               <li><kbd>&uarr;</kbd> rotar</li>
               <li><kbd>&darr;</kbd> bajar</li>
               <li><kbd>Space</kbd> caída</li>
+              <li><kbd>C</kbd> hold</li>
               <li><kbd>P</kbd> pausa</li>
             </ul>
           </div>
+
+          <button id="new-game-btn" class="new-game-btn">Reiniciar</button>
         </aside>
       </div>
 
@@ -58,7 +85,42 @@
           <button id="restart-btn">Reiniciar</button>
         </div>
       </div>
+
+      <div id="settings-panel" class="settings-panel hidden">
+        <div class="settings-box">
+          <p class="settings-title">Ajustes</p>
+
+          <div class="settings-row">
+            <span>DAS (ms)</span>
+            <input type="range" id="das-range" min="60" max="300" step="10" />
+            <span id="das-value" class="settings-val"></span>
+          </div>
+          <div class="settings-row">
+            <span>ARR (ms)</span>
+            <input type="range" id="arr-range" min="0" max="120" step="5" />
+            <span id="arr-value" class="settings-val"></span>
+          </div>
+
+          <p class="settings-subtitle">Teclas (clic y pulsa una tecla)</p>
+          <div class="keybind-grid" id="keybind-grid"></div>
+
+          <div class="settings-actions">
+            <button id="keybind-reset-btn">Restablecer</button>
+            <button id="settings-close-btn">Cerrar</button>
+          </div>
+        </div>
+      </div>
     </div>
+
+    <div class="touch-controls" id="touch-controls">
+      <button data-action="left" aria-label="Mover izquierda">&larr;</button>
+      <button data-action="rotate" aria-label="Rotar">&uarr;</button>
+      <button data-action="right" aria-label="Mover derecha">&rarr;</button>
+      <button data-action="hold" aria-label="Hold">H</button>
+      <button data-action="softDrop" aria-label="Bajar">&darr;</button>
+      <button data-action="hardDrop" aria-label="Caída dura">⤓</button>
+    </div>
+  </div>
   </div>
 
   <script src="game.js"></script>

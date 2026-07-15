@@ -1,0 +1,57 @@
+name: Triage de issues con Claude
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Analizar issue con Claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Estás analizando el issue #${{ github.event.issue.number }} del repositorio ${{ github.repository }}
+            (proyecto: Tetris vanilla en JS, sin build ni dependencias — ver CLAUDE.md).
+
+            Título: ${{ github.event.issue.title }}
+            Cuerpo:
+            ${{ github.event.issue.body }}
+
+            Haz lo siguiente:
+            1. Lee el código relevante del repo (index.html, style.css, game.js) si el issue lo requiere,
+               para entender si describe un bug real, una mejora, o una pregunta.
+            2. Asigna las labels apropiadas al issue usando `gh issue edit ${{ github.event.issue.number }} --add-label "..."`.
+               Usa únicamente labels que ya existan en el repo (revisa con `gh label list` antes de asignar).
+               Tipo: bug / enhancement / question / documentation / duplicate / invalid / wontfix (elige la que aplique).
+               Si es apto para principiantes: good first issue.
+               Si requiere ayuda externa: help wanted.
+            3. Publica UN comentario en el issue (con `gh issue comment ${{ github.event.issue.number }} --body "..."`)
+               con un diagnóstico general en español, breve y accionable, con este formato markdown:
+
+               ## Diagnóstico
+               Resumen de qué está pasando o qué se pide (2-4 líneas).
+
+               ## Archivos / zonas afectadas
+               Lista de archivos y funciones relevantes de game.js/index.html/style.css.
+
+               ## Causa probable (solo si es bug)
+               Explicación breve de la causa raíz, si es identificable leyendo el código.
+
+               ## Sugerencia de solución
+               Pasos concretos de alto nivel para implementar el fix o la mejora (no escribas el código todavía,
+               solo el plan), para que el equipo lo implemente después.
+
+            No hagas commits, no crees PRs, no edites archivos del repo. Solo etiqueta y comenta el issue.
+          claude_args: |
+            --allowedTools "Read,Grep,Glob,Bash(gh label list),Bash(gh issue edit:*),Bash(gh issue comment:*)"
