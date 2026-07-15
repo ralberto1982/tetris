@@ -78,11 +78,26 @@ const keybindGrid = document.getElementById('keybind-grid');
 const keybindResetBtn = document.getElementById('keybind-reset-btn');
 const comboToast = document.getElementById('combo-toast');
 const touchControls = document.getElementById('touch-controls');
+const startScreen = document.getElementById('start-screen');
+const playBtn = document.getElementById('play-btn');
+const startRecordsTable = document.getElementById('start-records-table');
+const startRecordsStats = document.getElementById('start-records-stats');
+const startResetRecordsBtn = document.getElementById('start-reset-records-btn');
+const overlayRecordsTable = document.getElementById('overlay-records-table');
+const overlayRecordsStats = document.getElementById('overlay-records-stats');
+const overlayResetRecordsBtn = document.getElementById('overlay-reset-records-btn');
+const recordsForm = document.getElementById('records-form');
+const recordNameInput = document.getElementById('record-name-input');
+const recordSaveBtn = document.getElementById('record-save-btn');
+
+const RECORDS_KEY = 'tetris-records';
+const MAX_RECORDS = 5;
 
 let board, current, next, hold, canHold, score, highScore, lines, level, paused, gameOver;
 let lastTime, dropAccum, dropInterval, animId;
 let lastMoveWasRotate = false;
 let combo = -1;
+let maxCombo = 0;
 let clearingRows = null; // { rows: [...], startTs }
 let keyMap = loadKeyMap();
 let das = Number(localStorage.getItem('tetris-das')) || 170;
@@ -268,6 +283,7 @@ function finishClearLines() {
   }
 
   combo++;
+  maxCombo = Math.max(maxCombo, combo);
   if (combo > 0) {
     score += COMBO_BASE * combo * level;
     showToast(`COMBO x${combo}`);
@@ -464,6 +480,81 @@ function drawHold() {
   holdCanvas.classList.toggle('hold-locked', !canHold);
 }
 
+// ---------------- Records (local high-score table) ----------------
+function loadRecords() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RECORDS_KEY) || '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveRecords(records) {
+  localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+}
+
+function qualifiesForRecords(records, candidateScore) {
+  if (records.length < MAX_RECORDS) return true;
+  const lowest = Math.min(...records.map(r => r.score));
+  return candidateScore > lowest;
+}
+
+function addRecord(entry) {
+  const records = loadRecords();
+  records.push(entry);
+  records.sort((a, b) => b.score - a.score);
+  const truncated = records.slice(0, MAX_RECORDS);
+  saveRecords(truncated);
+  return truncated;
+}
+
+function resetRecords() {
+  localStorage.removeItem(RECORDS_KEY);
+  renderRecordsTable(startRecordsTable, startRecordsStats);
+  renderRecordsTable(overlayRecordsTable, overlayRecordsStats);
+}
+
+function renderRecordsTable(container, statsEl, highlightIndex) {
+  const records = loadRecords();
+  container.innerHTML = '';
+
+  const header = document.createElement('div');
+  header.className = 'records-row records-header';
+  header.innerHTML = '<span>Nombre</span><span>Score</span><span>Líneas</span><span>Combo</span>';
+  container.appendChild(header);
+
+  if (records.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'records-empty';
+    empty.textContent = 'Sin récords todavía';
+    container.appendChild(empty);
+  } else {
+    records.forEach((r, i) => {
+      const row = document.createElement('div');
+      row.className = 'records-row' + (i === highlightIndex ? ' records-highlight' : '');
+      row.innerHTML = `<span>${escapeHtml(r.name)}</span><span>${r.score.toLocaleString()}</span><span>${r.lines}</span><span>${r.combo}</span>`;
+      container.appendChild(row);
+    });
+  }
+
+  if (statsEl) {
+    if (records.length === 0) {
+      statsEl.textContent = '';
+    } else {
+      const bestCombo = Math.max(...records.map(r => r.combo));
+      const maxLines = Math.max(...records.map(r => r.lines));
+      statsEl.textContent = `Mejor combo: ${bestCombo}  |  Líneas máximas: ${maxLines}`;
+    }
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
@@ -471,6 +562,29 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   const newRecord = score >= highScore && score > 0;
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}${newRecord ? '  ★ Nuevo récord' : ''}`;
+
+  const records = loadRecords();
+  const qualifies = score > 0 && qualifiesForRecords(records, score);
+
+  if (qualifies) {
+    recordsForm.classList.remove('hidden');
+    recordNameInput.value = '';
+    renderRecordsTable(overlayRecordsTable, overlayRecordsStats);
+
+    recordSaveBtn.onclick = () => {
+      const name = recordNameInput.value.trim() || 'Jugador';
+      const updated = addRecord({ name, score, lines, combo: maxCombo });
+      const highlightIndex = updated.findIndex(rec =>
+        rec.name === name && rec.score === score && rec.lines === lines && rec.combo === maxCombo);
+      renderRecordsTable(overlayRecordsTable, overlayRecordsStats, highlightIndex);
+      renderRecordsTable(startRecordsTable, startRecordsStats);
+      recordsForm.classList.add('hidden');
+    };
+  } else {
+    recordsForm.classList.add('hidden');
+    renderRecordsTable(overlayRecordsTable, overlayRecordsStats);
+  }
+
   overlay.classList.remove('hidden');
 }
 
@@ -559,6 +673,7 @@ function init() {
   hold = null;
   canHold = true;
   combo = -1;
+  maxCombo = 0;
   clearingRows = null;
   lastMoveWasRotate = false;
   heldDir = null;
@@ -615,6 +730,13 @@ document.addEventListener('keyup', e => {
 
 restartBtn.addEventListener('click', init);
 newGameBtn.addEventListener('click', init);
+
+playBtn.addEventListener('click', () => {
+  startScreen.classList.add('hidden');
+  init();
+});
+startResetRecordsBtn.addEventListener('click', resetRecords);
+overlayResetRecordsBtn.addEventListener('click', resetRecords);
 
 // ---------------- Touch controls ----------------
 touchControls.addEventListener('touchstart', e => {
@@ -753,4 +875,4 @@ if (document.fonts && document.fonts.ready) {
 }
 fitCabinet();
 
-init();
+renderRecordsTable(startRecordsTable, startRecordsStats);
