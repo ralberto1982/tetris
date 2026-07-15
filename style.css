@@ -540,6 +540,29 @@ kbd {
   font-size: 11px;
 }
 
+.pause-controls-toggle {
+  background: var(--kbd-bg);
+  border: 1px solid var(--cabinet-border);
+  border-radius: 6px;
+  padding: 8px 14px;
+  color: var(--body-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  width: 100%;
+}
+
+#pause-start-level {
+  background: var(--kbd-bg);
+  border: 1px solid var(--amber);
+  border-radius: 3px;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--amber);
+  cursor: pointer;
+}
+
 /* ---- Touch controls ---- */
 .touch-controls {
   display: none;

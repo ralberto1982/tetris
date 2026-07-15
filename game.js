@@ -78,6 +78,12 @@ const keybindGrid = document.getElementById('keybind-grid');
 const keybindResetBtn = document.getElementById('keybind-reset-btn');
 const comboToast = document.getElementById('combo-toast');
 const touchControls = document.getElementById('touch-controls');
+const pauseMenu = document.getElementById('pause-menu');
+const pauseResumeBtn = document.getElementById('pause-resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const pauseControlsToggle = document.getElementById('pause-controls-toggle');
+const pauseControlsList = document.getElementById('pause-controls-list');
+const pauseStartLevel = document.getElementById('pause-start-level');
 
 let board, current, next, hold, canHold, score, highScore, lines, level, paused, gameOver;
 let lastTime, dropAccum, dropInterval, animId;
@@ -88,6 +94,7 @@ let keyMap = loadKeyMap();
 let das = Number(localStorage.getItem('tetris-das')) || 170;
 let arr = Number(localStorage.getItem('tetris-arr')) || 50;
 let soundOn = localStorage.getItem('tetris-sound') !== 'off';
+let startLevel = Number(localStorage.getItem('tetris-start-level')) || 1;
 let heldDir = null; // 'left' | 'right' | null
 let dasTimer = 0;
 let arrTimer = 0;
@@ -478,13 +485,12 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    pauseMenu.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    pauseMenu.classList.remove('hidden');
   }
 }
 
@@ -553,7 +559,7 @@ function init() {
   score = 0;
   highScore = Number(localStorage.getItem('tetris-highscore')) || 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
   hold = null;
@@ -564,7 +570,7 @@ function init() {
   heldDir = null;
   dasTimer = 0;
   arrTimer = 0;
-  dropInterval = 1000;
+  dropInterval = Math.max(100, 1000 - (startLevel - 1) * 90);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
@@ -573,6 +579,7 @@ function init() {
   highscoreEl.textContent = highScore.toLocaleString();
   drawHold();
   overlay.classList.add('hidden');
+  pauseMenu.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
@@ -597,6 +604,10 @@ function actionFromCode(code) {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.code === 'Escape') {
+    if (!gameOver) togglePause();
+    return;
+  }
   const action = actionFromCode(e.code);
   if (!action) return;
   if (action === 'hardDrop' || action === 'softDrop') e.preventDefault();
@@ -669,6 +680,7 @@ function renderKeybindGrid() {
     keybindGrid.appendChild(label);
     keybindGrid.appendChild(btn);
   }
+  if (typeof renderPauseControlsList === 'function') renderPauseControlsList();
 }
 
 function startListening(key, btn) {
@@ -725,6 +737,47 @@ dasRange.value = das;
 arrRange.value = arr;
 updateDasArrLabels();
 renderKeybindGrid();
+
+// ---------------- Pause menu ----------------
+function renderPauseControlsList() {
+  pauseControlsList.innerHTML = '';
+  for (const key of Object.keys(DEFAULT_KEYMAP)) {
+    const label = document.createElement('span');
+    label.textContent = KEY_LABELS[key];
+    const val = document.createElement('span');
+    val.textContent = codeToLabel(keyMap[key]);
+    pauseControlsList.appendChild(label);
+    pauseControlsList.appendChild(val);
+  }
+}
+
+function populateStartLevelSelect() {
+  pauseStartLevel.innerHTML = '';
+  for (let i = 1; i <= 15; i++) {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = String(i);
+    pauseStartLevel.appendChild(opt);
+  }
+  pauseStartLevel.value = String(startLevel);
+}
+
+function setStartLevel(value) {
+  startLevel = value;
+  localStorage.setItem('tetris-start-level', String(startLevel));
+}
+
+pauseResumeBtn.addEventListener('click', () => togglePause());
+pauseRestartBtn.addEventListener('click', () => init());
+pauseControlsToggle.addEventListener('click', () => {
+  pauseControlsList.classList.toggle('hidden');
+});
+pauseStartLevel.addEventListener('change', () => {
+  setStartLevel(Number(pauseStartLevel.value));
+});
+
+populateStartLevelSelect();
+renderPauseControlsList();
 
 // ---------------- Auto-scale cabinet to fit viewport, no scroll ----------------
 const scaleWrap = document.getElementById('scale-wrap');
