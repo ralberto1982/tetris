@@ -523,6 +523,26 @@ kbd {
   border-color: var(--magenta);
 }
 
+.skin-row {
+  flex-wrap: wrap;
+}
+
+.skin-btn {
+  background: var(--kbd-bg);
+  border: 1px solid var(--cabinet-border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--body-text);
+  cursor: pointer;
+}
+
+.skin-btn.active {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
 .settings-actions {
   display: flex;
   justify-content: space-between;

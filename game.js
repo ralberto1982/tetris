@@ -26,6 +26,24 @@ const PIECES = [
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
 ];
 
+const PASTEL_COLORS = [
+  null,
+  '#a7e0e6', // I
+  '#fdeaa8', // O
+  '#d8b3e0', // T
+  '#b9dfb6', // S
+  '#f0b3b3', // Z
+  '#b8c0e8', // J
+  '#f5cda3', // L
+];
+
+const SKINS = {
+  retro: { label: 'Retro', colors: COLORS },
+  neon: { label: 'Neón', colors: COLORS, glow: true },
+  pastel: { label: 'Pastel', colors: PASTEL_COLORS, rounded: true },
+  pixel: { label: 'Pixel art', colors: COLORS, texture: true },
+};
+
 const LINE_SCORES = [0, 100, 300, 500, 800];
 const TSPIN_SCORES = [0, 800, 1200, 1600]; // mini/full t-spin by lines cleared
 const COMBO_BASE = 50;
@@ -78,6 +96,7 @@ const keybindGrid = document.getElementById('keybind-grid');
 const keybindResetBtn = document.getElementById('keybind-reset-btn');
 const comboToast = document.getElementById('combo-toast');
 const touchControls = document.getElementById('touch-controls');
+const skinSelector = document.getElementById('skin-selector');
 
 let board, current, next, hold, canHold, score, highScore, lines, level, paused, gameOver;
 let lastTime, dropAccum, dropInterval, animId;
@@ -88,6 +107,7 @@ let keyMap = loadKeyMap();
 let das = Number(localStorage.getItem('tetris-das')) || 170;
 let arr = Number(localStorage.getItem('tetris-arr')) || 50;
 let soundOn = localStorage.getItem('tetris-sound') !== 'off';
+let currentSkin = localStorage.getItem('tetris-skin') || 'retro';
 let heldDir = null; // 'left' | 'right' | null
 let dasTimer = 0;
 let arrTimer = 0;
@@ -372,13 +392,50 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const skin = SKINS[currentSkin] || SKINS.retro;
+  const color = skin.colors[colorIndex];
+  const px = x * size + 1;
+  const py = y * size + 1;
+  const w = size - 2;
   context.globalAlpha = alpha ?? 1;
+
+  if (skin.glow) {
+    context.shadowBlur = 12;
+    context.shadowColor = color;
+  }
+
   context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  if (skin.rounded) {
+    context.beginPath();
+    if (context.roundRect) context.roundRect(px, py, w, w, 6);
+    else context.rect(px, py, w, w);
+    context.fill();
+  } else {
+    context.fillRect(px, py, w, w);
+  }
+
+  if (skin.glow) {
+    context.shadowBlur = 0;
+  }
+
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  context.fillRect(px, py, w, 4);
+
+  if (skin.texture) {
+    context.fillStyle = 'rgba(0,0,0,0.18)';
+    const tile = Math.max(2, Math.floor(size / 5));
+    for (let ty = 0; ty * tile < w; ty++) {
+      for (let tx = 0; tx * tile < w; tx++) {
+        if ((tx + ty) % 2 === 0) {
+          const tw = Math.min(tile, w - tx * tile);
+          const th = Math.min(tile, w - ty * tile);
+          context.fillRect(px + tx * tile, py + ty * tile, tw, th);
+        }
+      }
+    }
+  }
+
   context.globalAlpha = 1;
 }
 
@@ -449,10 +506,47 @@ function drawPiecePreview(context, canvasEl, type) {
 
 function drawPieceBlock(context, x, y, colorIndex, size) {
   if (!colorIndex) return;
-  context.fillStyle = COLORS[colorIndex];
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  const skin = SKINS[currentSkin] || SKINS.retro;
+  const color = skin.colors[colorIndex];
+  const px = x * size + 1;
+  const py = y * size + 1;
+  const w = size - 2;
+
+  if (skin.glow) {
+    context.shadowBlur = 10;
+    context.shadowColor = color;
+  }
+
+  context.fillStyle = color;
+  if (skin.rounded) {
+    context.beginPath();
+    if (context.roundRect) context.roundRect(px, py, w, w, 5);
+    else context.rect(px, py, w, w);
+    context.fill();
+  } else {
+    context.fillRect(px, py, w, w);
+  }
+
+  if (skin.glow) {
+    context.shadowBlur = 0;
+  }
+
   context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 3);
+  context.fillRect(px, py, w, 3);
+
+  if (skin.texture) {
+    context.fillStyle = 'rgba(0,0,0,0.18)';
+    const tile = Math.max(2, Math.floor(size / 5));
+    for (let ty = 0; ty * tile < w; ty++) {
+      for (let tx = 0; tx * tile < w; tx++) {
+        if ((tx + ty) % 2 === 0) {
+          const tw = Math.min(tile, w - tx * tile);
+          const th = Math.min(tile, w - ty * tile);
+          context.fillRect(px + tx * tile, py + ty * tile, tw, th);
+        }
+      }
+    }
+  }
 }
 
 function drawNext() {
@@ -655,6 +749,28 @@ soundToggle.addEventListener('click', () => setSound(!soundOn));
 
 setTheme(document.documentElement.getAttribute('data-theme') || 'dark');
 setSound(soundOn);
+
+// ---------------- Skin selector ----------------
+function setSkin(skin) {
+  if (!SKINS[skin]) skin = 'retro';
+  currentSkin = skin;
+  localStorage.setItem('tetris-skin', skin);
+  if (skinSelector) {
+    skinSelector.querySelectorAll('.skin-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.skin === skin);
+    });
+  }
+}
+
+if (skinSelector) {
+  skinSelector.addEventListener('click', e => {
+    const btn = e.target.closest('.skin-btn');
+    if (!btn) return;
+    setSkin(btn.dataset.skin);
+  });
+}
+
+setSkin(currentSkin);
 
 // ---------------- Settings panel ----------------
 function renderKeybindGrid() {
