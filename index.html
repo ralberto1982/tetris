@@ -70,7 +70,7 @@
               <li><kbd>&darr;</kbd> bajar</li>
               <li><kbd>Space</kbd> caída</li>
               <li><kbd>C</kbd> hold</li>
-              <li><kbd>P</kbd> pausa</li>
+              <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
             </ul>
           </div>
 
@@ -83,6 +83,25 @@
           <p id="overlay-title">GAME OVER</p>
           <p id="overlay-score"></p>
           <button id="restart-btn">Reiniciar</button>
+        </div>
+      </div>
+
+      <div id="pause-menu" class="settings-panel hidden">
+        <div class="settings-box">
+          <p class="settings-title">PAUSA</p>
+
+          <div class="settings-actions">
+            <button id="pause-resume-btn">Reanudar</button>
+            <button id="pause-restart-btn">Reiniciar</button>
+          </div>
+
+          <button id="pause-controls-toggle" class="pause-controls-toggle">Ver controles</button>
+          <div class="keybind-grid hidden" id="pause-controls-list"></div>
+
+          <div class="settings-row">
+            <span>Nivel inicial</span>
+            <select id="pause-start-level"></select>
+          </div>
         </div>
       </div>
 
